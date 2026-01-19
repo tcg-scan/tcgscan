@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TCG Scan — Launcher</title>
+
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#101026" />
+
+<style>
+:root{
+  --bg:#0b0f14;
+  --line: rgba(255,255,255,.10);
+  --text:#eaeaea;
+  --muted: rgba(255,255,255,.78);
+  --shadow: 0 18px 40px rgba(0,0,0,.45);
+
+  /* TCG Scan theme */
+  --p1:#a855f7;   /* purple */
+  --p2:#4f46e5;   /* indigo */
+  --p3:#fbbf24;   /* gold */
+  --good:#24ff7a;
+  --bad:#ff3b3b;
+}
+*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+body{
+  margin:0;color:var(--text);
+  background:
+    radial-gradient(900px 520px at 15% 10%, rgba(168,85,247,.16), transparent 60%),
+    radial-gradient(900px 520px at 85% 25%, rgba(251,191,36,.12), transparent 60%),
+    radial-gradient(900px 520px at 55% 85%, rgba(79,70,229,.12), transparent 60%),
+    var(--bg);
+}
+header{
+  position:sticky;top:0;z-index:50;
+  background:linear-gradient(180deg, rgba(16,16,38,.92), rgba(11,15,20,.78));
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 15px;
+  backdrop-filter: blur(8px);
+}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand img{height:42px;width:42px;border-radius:12px;box-shadow:0 0 18px rgba(168,85,247,.22);}
+.brand b{letter-spacing:.2px}
+
+.pill{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.05);
+  font-weight:800;font-size:13px;color:var(--muted);
+}
+.dot{width:10px;height:10px;border-radius:50%;}
+.dot.ok{background:var(--good);box-shadow:0 0 14px rgba(36,255,122,.45);}
+.dot.bad{background:var(--bad);box-shadow:0 0 14px rgba(255,59,59,.45);}
+
+main{padding:18px;max-width:980px;margin:0 auto;}
+.card{
+  background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:18px;
+  box-shadow:var(--shadow);
+  margin-bottom:16px;
+}
+.hero{display:grid;gap:14px;align-items:center;}
+@media(min-width:860px){ .hero{grid-template-columns:340px 1fr;} }
+
+.toolkit{
+  width:100%;
+  max-width:340px;
+  border-radius:16px;
+  display:block;
+  margin:0 auto;
+  filter:drop-shadow(0 0 18px rgba(251,191,36,.18));
+}
+
+h1{margin:0 0 8px;font-size:28px;letter-spacing:.2px}
+p{margin:0;opacity:.86;line-height:1.45}
+
+.bigBtn{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;
+  padding:16px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.10);
+  cursor:pointer;text-decoration:none;font-weight:900;letter-spacing:.2px;
+  transition:transform .12s ease, box-shadow .18s ease, filter .12s ease;
+  user-select:none;
+  background:linear-gradient(45deg, rgba(168,85,247,.95), rgba(251,191,36,.80));
+  color:#0b0712;
+  box-shadow:0 0 26px rgba(168,85,247,.20);
+  font-size:16px;
+}
+.bigBtn:hover{transform:translateY(-1px);filter:brightness(1.05);}
+
+.btnRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;}
+@media(max-width:520px){ .btnRow{grid-template-columns:1fr;} }
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:14px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.10);
+  cursor:pointer;text-decoration:none;font-weight:900;letter-spacing:.2px;
+  transition:transform .12s ease, box-shadow .18s ease, filter .12s ease;
+  user-select:none;
+  background:rgba(255,255,255,.06);
+  color:#fff;
+}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.06);}
+.btn.indigo{background:linear-gradient(45deg, rgba(79,70,229,.95), rgba(168,85,247,.60)); color:#070814; box-shadow:0 0 22px rgba(79,70,229,.18);}
+.btn.gold{background:linear-gradient(45deg, rgba(251,191,36,.95), rgba(255,59,59,.45)); color:#160b06; box-shadow:0 0 22px rgba(251,191,36,.22);}
+.btn.green{background:linear-gradient(45deg, rgba(36,255,122,.95), rgba(79,70,229,.55)); color:#061016; box-shadow:0 0 22px rgba(36,255,122,.18);}
+.btn.gray{background:rgba(255,255,255,.06); color:#fff;}
+
+.steps{
+  margin-top:12px;
+  padding:12px 14px;border-radius:14px;
+  border:1px solid rgba(255,255,255,.10);
+  background:rgba(0,0,0,.18);
+}
+.steps b{display:block;margin-bottom:6px}
+.steps ol{margin:0;padding-left:18px;opacity:.88}
+.small{font-size:13px;opacity:.75;margin-top:10px}
+
+.plug{
+  margin-top:12px;
+  padding:12px 14px;border-radius:14px;
+  border:1px solid rgba(255,255,255,.10);
+  background:rgba(0,0,0,.22);
+}
+.plug a{color:#d8b4fe;text-decoration:none;font-weight:900}
+.plug a:hover{text-decoration:underline}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="brand">
+    <img id="brandLogo" alt="TCG Scan">
+    <b>TCG Scan</b>
+  </div>
+
+  <div class="pill" id="swPill">
+    <span class="dot bad" id="swDot"></span>
+    <span id="swTxt">Worker: Checking…</span>
+  </div>
+</header>
+
+<main>
+  <div class="card hero">
+    <div>
+      <img class="toolkit" id="toolkitImg" alt="TCG Scan Toolkit">
+    </div>
+
+    <div>
+      <h1>Scan Center</h1>
+      <p>Free centering scan tool. Fast border symmetry check + PSA-style centering estimate. Save results with notes.</p>
+
+      <div style="margin-top:14px">
+        <a class="bigBtn" href="./scan.html">Start Scan</a>
+      </div>
+
+      <div class="btnRow">
+        <a class="btn indigo" href="./scan.html#bonus" target="_blank" rel="noopener">Open Bonus Mode (new tab)</a>
+        <button class="btn green" type="button" id="installBtn" style="display:none;">Install App (PWA)</button>
+        <button class="btn gray" type="button" onclick="location.reload()">Refresh / Recheck</button>
+        <a class="btn gold" href="https://tcgexpertpro.gumroad.com/l/buy" target="_blank" rel="noopener">Get TCG Expert Pro</a>
+      </div>
+
+      <div class="steps">
+        <b>How to use (30 seconds)</b>
+        <ol>
+          <li>Tap <b>Start Scan</b></li>
+          <li>Upload photo (or use camera → snap)</li>
+          <li>Tap <b>Analyze</b> → <b>Save</b></li>
+          <li>Optional: enable the PSA overlay guide</li>
+        </ol>
+      </div>
+
+      <div class="small">
+        Tip: On Android Chrome → <b>Install app</b>. On iPhone Safari → <b>Share</b> → <b>Add to Home Screen</b>.
+      </div>
+
+      <div class="plug">
+        Want the full toolkit (cert checks, live/sold comps, cross-check tools, bonus flip finder)?<br>
+        <a href="https://tcgexpertpro.gumroad.com/l/buy" target="_blank" rel="noopener">View TCG Expert Pro on Gumroad</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+/* Inline SVG logo + toolkit (no external images needed for launcher visuals) */
+(function(){
+  const logoSvg = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#a855f7"/>
+        <stop offset="0.5" stop-color="#4f46e5"/>
+        <stop offset="1" stop-color="#fbbf24"/>
+      </linearGradient>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="6" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <rect x="18" y="18" width="220" height="220" rx="56" fill="#0b0f14" stroke="rgba(255,255,255,.15)" stroke-width="4"/>
+    <rect x="34" y="34" width="188" height="188" rx="46" fill="url(#g)" opacity="0.96" filter="url(#glow)"/>
+    <circle cx="128" cy="128" r="56" fill="rgba(0,0,0,.22)" stroke="rgba(255,255,255,.16)" stroke-width="3"/>
+    <path d="M92 136c14-28 58-28 72 0" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="8" stroke-linecap="round"/>
+    <text x="128" y="206" text-anchor="middle" font-family="Arial" font-size="26" font-weight="900" fill="rgba(0,0,0,.55)">SCAN</text>
+  </svg>`;
+  const toolkitSvg = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="900" height="680">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#0b0f14"/>
+        <stop offset="1" stop-color="#121826"/>
+      </linearGradient>
+      <linearGradient id="k" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#a855f7"/>
+        <stop offset="0.55" stop-color="#4f46e5"/>
+        <stop offset="1" stop-color="#fbbf24"/>
+      </linearGradient>
+      <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="18" result="b"/>
+        <feOffset dy="10" result="o"/>
+        <feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <rect width="900" height="680" fill="url(#bg)"/>
+    <rect x="70" y="70" width="760" height="540" rx="34" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.12)" stroke-width="3" filter="url(#shadow)"/>
+    <rect x="110" y="120" width="680" height="90" rx="22" fill="rgba(0,0,0,.22)" stroke="rgba(255,255,255,.10)" stroke-width="2"/>
+    <text x="140" y="178" font-family="Arial" font-size="44" font-weight="900" fill="#eaeaea">TCG Scan</text>
+    <text x="140" y="220" font-family="Arial" font-size="22" font-weight="700" fill="rgba(255,255,255,.70)">Centering • Borders • Save results</text>
+    <rect x="110" y="250" width="680" height="290" rx="26" fill="rgba(0,0,0,.18)" stroke="rgba(255,255,255,.10)" stroke-width="2"/>
+    <rect x="150" y="290" width="600" height="70" rx="18" fill="url(#k)" opacity="0.92"/>
+    <text x="450" y="336" text-anchor="middle" font-family="Arial" font-size="26" font-weight="900" fill="#071018">Start Scan</text>
+  </svg>`;
+
+  const toData = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  document.getElementById("brandLogo").src = toData(logoSvg);
+  document.getElementById("toolkitImg").src = toData(toolkitSvg);
+})();
+
+/* Service worker indicator */
+(async function(){
+  const dot = document.getElementById('swDot');
+  const txt = document.getElementById('swTxt');
+
+  function setOK(label){
+    dot.className = 'dot ok';
+    txt.textContent = label;
+  }
+  function setBAD(label){
+    dot.className = 'dot bad';
+    txt.textContent = label;
+  }
+
+  try{
+    if('serviceWorker' in navigator){
+      await navigator.serviceWorker.register('./sw.js');
+      const ready = await navigator.serviceWorker.ready;
+      if(ready && ready.active) setOK('Worker: Live');
+      else setOK('Worker: Installed');
+    }else{
+      setBAD('Worker: Not supported');
+    }
+  }catch(e){
+    setBAD('Worker: Error');
+  }
+})();
+
+/* Install prompt */
+let deferredPrompt = null;
+const installBtn = document.getElementById('installBtn');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.style.display = 'flex';
+});
+
+installBtn.addEventListener('click', async () => {
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  installBtn.style.display = 'none';
+});
+</script>
+</body>
+</html> 

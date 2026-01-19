@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>TCG Scan</title>
+
+  <meta name="theme-color" content="#101026"/>
+  <link rel="manifest" href="./manifest.json"/>
+  <link rel="icon" href="./icon-192.png"/>
+
+  <style>
+    :root{
+      --bg:#0b0f14;
+      --card:#121826;
+      --line: rgba(255,255,255,.10);
+      --text:#eaeaea;
+      --muted: rgba(255,255,255,.78);
+      --shadow: 0 18px 40px rgba(0,0,0,.45);
+
+      --p1:#a855f7;
+      --p2:#4f46e5;
+      --p3:#fbbf24;
+      --good:#24ff7a;
+      --bad:#ff3b3b;
+    }
+    *{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+    body{
+      margin:0;color:var(--text);
+      background:
+        radial-gradient(900px 520px at 15% 10%, rgba(168,85,247,.16), transparent 60%),
+        radial-gradient(900px 520px at 85% 25%, rgba(251,191,36,.12), transparent 60%),
+        radial-gradient(900px 520px at 55% 85%, rgba(79,70,229,.12), transparent 60%),
+        var(--bg);
+    }
+    header{
+      position:sticky;top:0;z-index:50;
+      background:linear-gradient(180deg, rgba(16,16,38,.92), rgba(11,15,20,.78));
+      border-bottom:1px solid var(--line);
+      display:flex;align-items:center;justify-content:space-between;
+      padding:10px 15px;
+      backdrop-filter: blur(8px);
+    }
+    .brand{display:flex;align-items:center;gap:10px;}
+    .brand img{height:42px;width:auto;border-radius:12px;box-shadow:0 0 18px rgba(168,85,247,.22);}
+    .brand b{letter-spacing:.2px}
+
+    .pill{
+      display:inline-flex;align-items:center;gap:10px;
+      padding:10px 12px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.05);
+      font-weight:800;font-size:13px;color:var(--muted);
+    }
+
+    main{padding:18px;max-width:980px;margin:0 auto;}
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:16px;
+      box-shadow:var(--shadow);
+      margin-bottom:16px;
+    }
+
+    .grid{
+      display:grid;gap:14px;
+      grid-template-columns:1fr;
+    }
+    @media(min-width:980px){
+      .grid{grid-template-columns:1.2fr .8fr;}
+    }
+
+    h1{margin:0 0 8px;font-size:26px}
+    p{margin:0;opacity:.86;line-height:1.45}
+
+    .row{display:grid;gap:10px;margin-top:12px}
+    .controls{
+      display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+    }
+
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:10px;
+      padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.10);
+      cursor:pointer;text-decoration:none;font-weight:900;letter-spacing:.2px;
+      transition:transform .12s ease, box-shadow .18s ease, filter .12s ease;
+      user-select:none;
+      background:rgba(255,255,255,.06);
+      color:#fff;
+    }
+    .btn:hover{transform:translateY(-1px);filter:brightness(1.06);}
+    .btn.primary{
+      background:linear-gradient(45deg, rgba(168,85,247,.95), rgba(251,191,36,.80));
+      color:#0b0712;
+      box-shadow:0 0 22px rgba(168,85,247,.22);
+    }
+    .btn.good{
+      background:linear-gradient(45deg, rgba(36,255,122,.95), rgba(79,70,229,.55));
+      color:#061016;
+      box-shadow:0 0 22px rgba(36,255,122,.18);
+    }
+    .btn.warn{
+      background:linear-gradient(45deg, rgba(251,191,36,.95), rgba(255,59,59,.55));
+      color:#160b06;
+      box-shadow:0 0 22px rgba(251,191,36,.22);
+    }
+
+    input[type="file"], input[type="text"]{
+      flex:1 1 240px;
+      padding:12px 12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(0,0,0,.25);
+      color:#fff;
+    }
+
+    .preview{
+      position:relative;
+      border-radius:16px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(0,0,0,.28);
+      aspect-ratio: 4 / 3;
+    }
+    #video, #canvas{
+      position:absolute; inset:0;
+      width:100%; height:100%;
+      object-fit:contain;
+      display:none;
+    }
+    #canvas{display:block;}
+
+    .hint{
+      position:absolute; left:12px; right:12px; bottom:12px;
+      padding:10px 12px;
+      border-radius:14px;
+      background:rgba(0,0,0,.55);
+      border:1px solid rgba(255,255,255,.10);
+      font-size:12px; line-height:1.35;
+      opacity:.92;
+    }
+
+    .toggles{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+      margin-top:10px;
+    }
+    .seg{
+      display:inline-flex; overflow:hidden;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.05);
+    }
+    .seg button{
+      border:0; cursor:pointer; font-weight:900;
+      padding:10px 12px;
+      color:#fff;
+      background:transparent;
+    }
+    .seg button.active{
+      background:linear-gradient(45deg, rgba(168,85,247,.85), rgba(79,70,229,.75));
+      color:#0b0712;
+    }
+
+    .overlay{
+      position:absolute; inset:0; pointer-events:none;
+      display:none;
+    }
+
+    /* PSA 55/45 guide lines */
+    .overlay .safe{
+      position:absolute; inset:10%;
+      border:2px dashed rgba(251,191,36,.85);
+      border-radius:14px;
+      box-shadow:0 0 18px rgba(251,191,36,.18);
+    }
+    .overlay .crossV{
+      position:absolute; top:10%; bottom:10%;
+      left:50%;
+      width:0;
+      border-left:2px solid rgba(168,85,247,.65);
+    }
+    .overlay .crossH{
+      position:absolute; left:10%; right:10%;
+      top:50%;
+      height:0;
+      border-top:2px solid rgba(168,85,247,.35);
+    }
+    .overlay .label{
+      position:absolute; left:12px; top:12px;
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(0,0,0,.35);
+      font-size:12px;
+      color:rgba(255,255,255,.86);
+    }
+
+    .resultsTop{
+      display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+    }
+    .gradePill{
+      padding:10px 12px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.05);
+      font-weight:900;
+    }
+    .metric{
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(0,0,0,.18);
+      border-radius:14px;
+      padding:10px 12px;
+      margin-top:10px;
+    }
+    .metric .k{opacity:.75;font-size:12px}
+    .metric .v{font-weight:900;margin-top:4px}
+    .bar{
+      height:12px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.06);
+      overflow:hidden;margin-top:10px;
+    }
+    .barFill{
+      height:100%;
+      background:linear-gradient(90deg, rgba(255,59,59,1), rgba(251,191,36,1), rgba(168,85,247,1));
+      width:0%;
+      transition:width .25s ease;
+    }
+
+    .subtle{
+      margin-top:12px;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(0,0,0,.18);
+      opacity:.88;
+      font-size:12px;
+      line-height:1.45;
+    }
+
+    .savedList{
+      display:grid; gap:10px; margin-top:12px;
+    }
+    .savedItem{
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(0,0,0,.18);
+      border-radius:14px;
+      padding:10px 12px;
+    }
+    .savedItem b{display:block;margin-bottom:4px}
+    .savedItem .meta{opacity:.75;font-size:12px}
+    .savedItem .actions{margin-top:8px;display:flex;gap:10px;flex-wrap:wrap}
+    .tiny{
+      padding:10px 12px;border-radius:12px;font-weight:900;border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.06);color:#fff;cursor:pointer;
+    }
+
+    .footerLink{
+      display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    }
+    a.link{color:#d8b4fe;text-decoration:none;font-weight:900}
+    a.link:hover{text-decoration:underline}
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="brand">
+    <img id="logo" alt="TCG Scan">
+    <b>TCG Scan</b>
+  </div>
+  <div class="pill" id="modePill">Mode: <span id="modeTxt">Front</span></div>
+</header>
+
+<main>
+  <div class="card">
+    <h1>Centering Scan</h1>
+    <p>Upload a straight-on photo (or use camera). Estimate border symmetry + PSA-style centering. Save results with notes.</p>
+
+    <div class="row">
+      <div class="controls">
+        <input id="file" type="file" accept="image/*">
+        <button class="btn primary" id="camBtn" type="button">Use Camera</button>
+        <button class="btn" id="stopBtn" type="button" disabled>Stop</button>
+        <button class="btn warn" id="snapBtn" type="button" disabled>Snap</button>
+      </div>
+
+      <div class="toggles">
+        <div class="seg" aria-label="Front Back">
+          <button id="frontBtn" class="active" type="button">Front</button>
+          <button id="backBtn" type="button">Back</button>
+        </div>
+
+        <label style="display:flex;gap:10px;align-items:center;font-weight:900;opacity:.9;">
+          <input id="overlayToggle" type="checkbox" style="transform:scale(1.1)">
+          PSA 10 target overlay (guide)
+        </label>
+
+        <button class="btn good" id="analyzeBtn" type="button">Analyze</button>
+        <button class="btn" id="resetBtn" type="button">Reset</button>
+      </div>
+
+      <div class="preview">
+        <video id="video" playsinline muted></video>
+        <canvas id="canvas"></canvas>
+        <div class="overlay" id="overlay">
+          <div class="safe"></div>
+          <div class="crossV"></div>
+          <div class="crossH"></div>
+          <div class="label">PSA 10 guide (55/45 target)</div>
+        </div>
+        <div class="hint" id="hint">
+          1) Upload photo / Camera → Snap<br/>
+          2) Toggle Front/Back if needed<br/>
+          3) Analyze → Save result
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="resultsTop">
+        <div>
+          <b style="font-size:16px">Results</b>
+          <div style="opacity:.75;font-size:12px;margin-top:4px">Best-effort estimate from a photo (not a grading guarantee).</div>
+        </div>
+        <div class="gradePill" id="gradePill">—</div>
+      </div>
+
+      <div class="metric"><div class="k">Left / Right</div><div class="v" id="lr">—</div></div>
+      <div class="metric"><div class="k">Top / Bottom</div><div class="v" id="tb">—</div></div>
+      <div class="metric"><div class="k">Worst axis</div><div class="v" id="worst">—</div></div>
+
+      <div class="bar"><div class="barFill" id="barFill"></div></div>
+
+      <div class="controls" style="margin-top:12px">
+        <input id="note" type="text" placeholder="Optional note (e.g. 'clean edges, tiny whitening')">
+        <button class="btn primary" id="saveBtn" type="button">Save Result</button>
+      </div>
+
+      <div class="subtle">
+        PSA grades include surface/corners/edges/print defects. This tool estimates <b>centering only</b>.
+        Use it as a quick buyer filter.
+      </div>
+    </div>
+
+    <div class="card">
+      <b style="font-size:16px">Saved scans</b>
+      <div style="opacity:.75;font-size:12px;margin-top:4px">Stored locally on your device.</div>
+
+      <div class="savedList" id="savedList"></div>
+
+      <div class="footerLink" style="margin-top:12px">
+        <button class="tiny" id="clearSaved" type="button">Clear saved</button>
+
+        <!-- Soft plug -->
+        <a class="link" href="https://tcgexpertpro-bit.github.io/tcg-expert-pro/protect.html" target="_blank" rel="noopener">
+          Want full toolkit? → TCG Expert Pro
+        </a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+/* Inline logo */
+(function(){
+  const svg = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#a855f7"/>
+        <stop offset="0.5" stop-color="#4f46e5"/>
+        <stop offset="1" stop-color="#fbbf24"/>
+      </linearGradient>
+    </defs>
+    <rect x="18" y="18" width="220" height="220" rx="56" fill="#0b0f14" stroke="rgba(255,255,255,.15)" stroke-width="4"/>
+    <rect x="34" y="34" width="188" height="188" rx="46" fill="url(#g)" opacity="0.96"/>
+    <circle cx="128" cy="128" r="56" fill="rgba(0,0,0,.22)" stroke="rgba(255,255,255,.16)" stroke-width="3"/>
+    <path d="M92 136c14-28 58-28 72 0" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="8" stroke-linecap="round"/>
+    <text x="128" y="206" text-anchor="middle" font-family="Arial" font-size="26" font-weight="900" fill="rgba(0,0,0,.55)">SCAN</text>
+  </svg>`;
+  document.getElementById("logo").src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+})();
+
+/* PWA */
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+
+/* State */
+const LS_SAVED = "tcg_scan_saved_v1";
+const state = {
+  mode: "front", // front/back
+  img: null,
+  stream: null
+};
+
+const file = document.getElementById("file");
+const camBtn = document.getElementById("camBtn");
+const stopBtn = document.getElementById("stopBtn");
+const snapBtn = document.getElementById("snapBtn");
+const analyzeBtn = document.getElementById("analyzeBtn");
+const resetBtn = document.getElementById("resetBtn");
+const overlayToggle = document.getElementById("overlayToggle");
+const overlay = document.getElementById("overlay");
+const hint = document.getElementById("hint");
+
+const frontBtn = document.getElementById("frontBtn");
+const backBtn = document.getElementById("backBtn");
+const modeTxt = document.getElementById("modeTxt");
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+const gradePill = document.getElementById("gradePill");
+const lrEl = document.getElementById("lr");
+const tbEl = document.getElementById("tb");
+const worstEl = document.getElementById("worst");
+const barFill = document.getElementById("barFill");
+
+const noteEl = document.getElementById("note");
+const saveBtn = document.getElementById("saveBtn");
+const savedList = document.getElementById("savedList");
+const clearSaved = document.getElementById("clearSaved");
+
+/* Overlay toggle */
+overlayToggle.addEventListener("change", () => {
+  overlay.style.display = overlayToggle.checked ? "block" : "none";
+});
+
+/* Front/Back toggle */
+function setMode(m){
+  state.mode = m;
+  modeTxt.textContent = m === "front" ? "Front" : "Back";
+  frontBtn.classList.toggle("active", m === "front");
+  backBtn.classList.toggle("active", m === "back");
+}
+frontBtn.addEventListener("click", ()=>setMode("front"));
+backBtn.addEventListener("click", ()=>setMode("back"));
+
+/* Fit canvas */
+function fitCanvas(){
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize", ()=>{ draw(); });
+
+/* Draw image into canvas (contain) */
+function draw(){
+  fitCanvas();
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+  ctx.clearRect(0,0,w,h);
+
+  if(state.img && state.img.naturalWidth){
+    const ir = state.img.naturalWidth / state.img.naturalHeight;
+    const cr = w / h;
+    let dw, dh, dx, dy;
+    if(ir > cr){ dw = w; dh = w/ir; dx=0; dy=(h-dh)/2; }
+    else { dh = h; dw = h*ir; dy=0; dx=(w-dw)/2; }
+    ctx.drawImage(state.img, dx, dy, dw, dh);
+    hint.style.display = "none";
+  }else{
+    hint.style.display = "block";
+  }
+}
+
+/* Load file */
+file.addEventListener("change", ()=>{
+  const f = file.files && file.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const im = new Image();
+    im.onload = () => { state.img = im; draw(); };
+    im.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+});
+
+/* Camera */
+async function startCamera(){
+  try{
+    state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio:false });
+    video.srcObject = state.stream;
+    video.style.display = "block";
+    await video.play();
+    stopBtn.disabled = false;
+    snapBtn.disabled = false;
+  }catch(e){
+    alert("Camera not available. Please upload a photo.");
+  }
+}
+function stopCamera(){
+  if(state.stream){
+    state.stream.getTracks().forEach(t=>t.stop());
+    state.stream = null;
+  }
+  video.pause();
+  video.srcObject = null;
+  video.style.display = "none";
+  stopBtn.disabled = true;
+  snapBtn.disabled = true;
+}
+camBtn.addEventListener("click", startCamera);
+stopBtn.addEventListener("click", stopCamera);
+
+/* Snapshot */
+snapBtn.addEventListener("click", ()=>{
+  if(!video.videoWidth) return;
+  const temp = document.createElement("canvas");
+  temp.width = video.videoWidth;
+  temp.height = video.videoHeight;
+  temp.getContext("2d").drawImage(video, 0, 0);
+  const im = new Image();
+  im.onload = () => { state.img = im; draw(); };
+  im.src = temp.toDataURL("image/jpeg", 0.92);
+});
+
+/* Centering estimation (simple & fast)
+   We scan gradient peaks inward from each edge as a proxy for border->art transition.
+*/
+function estimateBordersFromCanvas(){
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.floor(rect.width);
+  const h = Math.floor(rect.height);
+
+  // Render current canvas view into an offscreen at 1:1 CSS pixels for scanning
+  const off = document.createElement("canvas");
+  off.width = w; off.height = h;
+  const octx = off.getContext("2d", { willReadFrequently:true });
+  octx.drawImage(canvas, 0, 0, w, h);
+
+  const imgData = octx.getImageData(0,0,w,h).data;
+  const gray = (x,y)=>{
+    const i=(y*w+x)*4;
+    return 0.299*imgData[i]+0.587*imgData[i+1]+0.114*imgData[i+2];
+  };
+
+  const maxIn = Math.floor(Math.min(w,h)*0.18);
+
+  function scan(axis){
+    let bestD = Math.floor(maxIn*0.55);
+    let bestScore = 0;
+    for(let d=6; d<maxIn; d++){
+      let sum = 0;
+      const samples = 120;
+      for(let s=0; s<samples; s++){
+        const t = s/(samples-1);
+        let x,y;
+        if(axis==="L"){
+          x=d; y=Math.floor(h*0.12 + t*(h*0.76));
+          sum += Math.abs(gray(x,y)-gray(x+2,y));
+        }else if(axis==="R"){
+          x=w-1-d; y=Math.floor(h*0.12 + t*(h*0.76));
+          sum += Math.abs(gray(x,y)-gray(x-2,y));
+        }else if(axis==="T"){
+          y=d; x=Math.floor(w*0.12 + t*(w*0.76));
+          sum += Math.abs(gray(x,y)-gray(x,y+2));
+        }else{
+          y=h-1-d; x=Math.floor(w*0.12 + t*(w*0.76));
+          sum += Math.abs(gray(x,y)-gray(x,y-2));
+        }
+      }
+      const score = sum/samples;
+      if(score>bestScore){ bestScore=score; bestD=d; }
+    }
+    return bestD;
+  }
+
+  return { L: scan("L"), R: scan("R"), T: scan("T"), B: scan("B"), w, h };
+}
+
+function ratio(a,b){
+  const t=a+b; if(t<=0) return 50;
+  const max=Math.max(a,b);
+  return Math.round((max/t)*100); // 55 means 55/45
+}
+
+function psaBucket(lrWorst, tbWorst){
+  const worst = Math.max(lrWorst, tbWorst);
+  if(worst <= 55) return { pill:"PSA ~10", pct: 100 - (worst-50)*4 };
+  if(worst <= 60) return { pill:"PSA ~9", pct: 85 - (worst-55)*6 };
+  if(worst <= 65) return { pill:"PSA ~8", pct: 65 - (worst-60)*6 };
+  if(worst <= 70) return { pill:"PSA ~7", pct: 45 - (worst-65)*6 };
+  return { pill:"Centering risk", pct: 20 };
+}
+
+let lastResult = null;
+
+analyzeBtn.addEventListener("click", ()=>{
+  if(!(state.img && state.img.naturalWidth)) return alert("Upload or snap a photo first.");
+
+  const b = estimateBordersFromCanvas();
+
+  const leftPct = (b.L / b.w) * 100;
+  const rightPct = (b.R / b.w) * 100;
+  const topPct = (b.T / b.h) * 100;
+  const botPct = (b.B / b.h) * 100;
+
+  const lrWorst = ratio(leftPct, rightPct);
+  const tbWorst = ratio(topPct, botPct);
+
+  const worst = Math.max(lrWorst, tbWorst);
+  const est = psaBucket(lrWorst, tbWorst);
+
+  gradePill.textContent = est.pill;
+  lrEl.textContent = `${lrWorst}/${100-lrWorst} (approx)`;
+  tbEl.textContent = `${tbWorst}/${100-tbWorst} (approx)`;
+  worstEl.textContent = `${worst}/${100-worst}`;
+  barFill.style.width = `${Math.max(0,Math.min(100,est.pct))}%`;
+
+  lastResult = {
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    ts: Date.now(),
+    mode: state.mode,
+    grade: est.pill,
+    lr: `${lrWorst}/${100-lrWorst}`,
+    tb: `${tbWorst}/${100-tbWorst}`,
+    worst: `${worst}/${100-worst}`,
+    note: noteEl.value.trim()
+  };
+});
+
+/* Save results */
+function loadSaved(){
+  try{
+    return JSON.parse(localStorage.getItem(LS_SAVED) || "[]");
+  }catch(e){
+    return [];
+  }
+}
+function saveSaved(list){
+  localStorage.setItem(LS_SAVED, JSON.stringify(list.slice(0, 200)));
+}
+function fmt(ts){
+  const d = new Date(ts);
+  return d.toLocaleString();
+}
+
+function renderSaved(){
+  const list = loadSaved();
+  savedList.innerHTML = "";
+  if(list.length === 0){
+    savedList.innerHTML = `<div class="savedItem"><b>No saved scans yet</b><div class="meta">Run Analyze then Save Result.</div></div>`;
+    return;
+  }
+  list.forEach(item=>{
+    const el = document.createElement("div");
+    el.className = "savedItem";
+    el.innerHTML = `
+      <b>${item.grade} • ${item.mode.toUpperCase()}</b>
+      <div class="meta">${fmt(item.ts)} • L/R ${item.lr} • T/B ${item.tb} • Worst ${item.worst}</div>
+      ${item.note ? `<div class="meta" style="margin-top:6px">Note: ${escapeHtml(item.note)}</div>` : ""}
+      <div class="actions">
+        <button class="tiny" data-act="copy" data-id="${item.id}">Copy</button>
+        <button class="tiny" data-act="del" data-id="${item.id}">Delete</button>
+      </div>
+    `;
+    savedList.appendChild(el);
+  });
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+saveBtn.addEventListener("click", ()=>{
+  if(!lastResult) return alert("Run Analyze first.");
+  const list = loadSaved();
+  list.unshift(lastResult);
+  saveSaved(list);
+  noteEl.value = "";
+  renderSaved();
+});
+
+savedList.addEventListener("click", async (e)=>{
+  const btn = e.target.closest("button");
+  if(!btn) return;
+  const act = btn.dataset.act;
+  const id = btn.dataset.id;
+  const list = loadSaved();
+  const item = list.find(x=>x.id===id);
+  if(!item) return;
+
+  if(act === "copy"){
+    const text = `TCG Scan Result (${new Date(item.ts).toLocaleString()})\nMode: ${item.mode}\nGrade: ${item.grade}\nL/R: ${item.lr}\nT/B: ${item.tb}\nWorst: ${item.worst}\nNote: ${item.note || ""}`;
+    try{
+      await navigator.clipboard.writeText(text);
+      btn.textContent = "Copied";
+      setTimeout(()=>btn.textContent="Copy", 900);
+    }catch{
+      alert(text);
+    }
+  }
+
+  if(act === "del"){
+    const next = list.filter(x=>x.id!==id);
+    saveSaved(next);
+    renderSaved();
+  }
+});
+
+clearSaved.addEventListener("click", ()=>{
+  if(!confirm("Clear all saved scans on this device?")) return;
+  localStorage.removeItem(LS_SAVED);
+  renderSaved();
+});
+
+/* Reset */
+resetBtn.addEventListener("click", ()=>{
+  state.img = null;
+  file.value = "";
+  gradePill.textContent = "—";
+  lrEl.textContent = tbEl.textContent = worstEl.textContent = "—";
+  barFill.style.width = "0%";
+  lastResult = null;
+  noteEl.value = "";
+  draw();
+});
+
+/* Initial */
+setMode(location.hash.includes("bonus") ? "front" : "front");
+renderSaved();
+draw();
+</script>
+</body>
+</html> 
