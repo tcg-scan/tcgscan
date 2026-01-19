@@ -1,0 +1,2 @@
+# tcgscan
+Trading Card Scanner
